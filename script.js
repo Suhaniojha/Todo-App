@@ -3,49 +3,175 @@ const addBtn = document.getElementById("addBtn");
 const todoList = document.getElementById("todoList");
 const completedCount = document.getElementById("completedCount");
 
+const API_URL = "http://localhost:8080/todos";
+
 let completed = 0;
 
+// Load todos when page opens
+window.onload = function () {
+    loadTodos();
+};
+
+// Add Todo button
 addBtn.addEventListener("click", addTodo);
 
-function addTodo(){
 
-    if(input.value.trim()==="") return;
+// Load all todos from database
 
-    const todo=document.createElement("div");
-    todo.className="todo";
+function loadTodos() {
 
-    const text=document.createElement("span");
-    text.innerText=input.value;
+    todoList.innerHTML = "";
+    completed = 0;
 
-    const actions=document.createElement("div");
-    actions.className="actions";
+    fetch(API_URL)
+        .then(response => response.json())
+        .then(todos => {
 
-    const done=document.createElement("button");
-    done.innerText="✔";
+            todos.forEach(todo => {
 
-    const del=document.createElement("button");
-    del.innerText="❌";
+                createTodoCard(todo);
 
-    done.onclick=function(){
+            });
 
-        if(!text.classList.contains("completed")){
-            text.classList.add("completed");
-            completed++;
-            completedCount.innerText=completed;
-        }
+            completedCount.innerText = completed;
+
+        })
+        .catch(error => console.log(error));
+
+}
+
+
+// Add Todo
+
+function addTodo() {
+
+    const text = input.value.trim();
+
+    if (text === "") return;
+
+    fetch(API_URL, {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+
+            text: text,
+            completed: false
+
+        })
+
+    })
+
+        .then(response => response.json())
+
+        .then(savedTodo => {
+
+            createTodoCard(savedTodo);
+
+            input.value = "";
+
+        })
+
+        .catch(error => console.log(error));
+
+}
+
+
+function createTodoCard(todoData) {
+
+    const todo = document.createElement("div");
+    todo.className = "todo";
+
+    todo.dataset.id = todoData.id;
+
+    const text = document.createElement("span");
+    text.innerText = todoData.text;
+
+    if (todoData.completed) {
+
+        text.classList.add("completed");
+
+        completed++;
 
     }
 
-    del.onclick=function(){
+    const actions = document.createElement("div");
+    actions.className = "actions";
 
-        if(text.classList.contains("completed")){
-            completed--;
-            completedCount.innerText=completed;
-        }
+    const done = document.createElement("button");
+    done.innerText = "✔";
 
-        todo.remove();
+    const del = document.createElement("button");
+    del.innerText = "❌";
 
-    }
+    
+
+    done.onclick = function () {
+
+        if (text.classList.contains("completed"))
+            return;
+
+        fetch(`${API_URL}/${todo.dataset.id}`, {
+
+            method: "PUT",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                text: text.innerText,
+                completed: true
+
+            })
+
+        })
+
+            .then(response => response.json())
+
+            .then(() => {
+
+                text.classList.add("completed");
+
+                completed++;
+
+                completedCount.innerText = completed;
+
+            });
+
+    };
+
+    
+    // delete
+
+    del.onclick = function () {
+
+        fetch(`${API_URL}/${todo.dataset.id}`, {
+
+            method: "DELETE"
+
+        })
+
+            .then(() => {
+
+                if (text.classList.contains("completed")) {
+
+                    completed--;
+
+                    completedCount.innerText = completed;
+
+                }
+
+                todo.remove();
+
+            });
+
+    };
 
     actions.append(done);
     actions.append(del);
@@ -55,6 +181,6 @@ function addTodo(){
 
     todoList.append(todo);
 
-    input.value="";
+    completedCount.innerText = completed;
 
 }
